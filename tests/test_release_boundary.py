@@ -9,7 +9,14 @@ spec.loader.exec_module(guard)
 
 class ReleaseBoundaryTests(unittest.TestCase):
     def test_public_paths(self):
-        for p in ['metacar_multiagent/api.py','examples/minimal_control.py','RELEASING.md','.github/workflows/python-tests.yml']:
+        for p in [
+            'metacar_multiagent/api.py',
+            'examples/minimal_control.py',
+            'examples/port_control.py',
+            'examples/factory_warehouse_control.py',
+            'RELEASING.md',
+            '.github/workflows/python-tests.yml',
+        ]:
             self.assertTrue(guard.allowed(p),p)
     def test_private_or_unsafe_paths(self):
         for p in ['Artifacts/run.json','examples/full_solution.py','metacar/api.py','docs/_build/index.html','../secret.py','/secret.py','.env','tests/__pycache__/x.py']:

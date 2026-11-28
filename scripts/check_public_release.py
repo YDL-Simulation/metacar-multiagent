@@ -16,7 +16,11 @@ def allowed(name):
     p = PurePosixPath(name)
     if p.is_absolute() or '..' in p.parts or '\\' in name:
         return False
-    if name in ROOT_FILES or name == 'examples/minimal_control.py':
+    if name in ROOT_FILES or name in {
+        'examples/minimal_control.py',
+        'examples/port_control.py',
+        'examples/factory_warehouse_control.py',
+    }:
         return True
     return (len(p.parts)>1 and p.parts[0] in DIRECTORIES and
             not any(x in {'__pycache__','_build','.env','Artifacts'} for x in p.parts) and
