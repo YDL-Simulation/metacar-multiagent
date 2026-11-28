@@ -137,9 +137,7 @@ class ScenarioTaskAPI:
 
     def get_task(self) -> ScenarioTaskDefinition:
         response = self._request({"command": "get_task"})
-        payload = dict(self._mapping(response, "task"))
-        payload["allowed_actions"] = list(self.ALLOWED_ACTIONS)
-        return self._validate(ScenarioTaskDefinition, payload, "任务定义")
+        return self._validate(ScenarioTaskDefinition, self._mapping(response, "task"), "任务定义")
 
     def get_task_state(self) -> ScenarioTaskState:
         response = self._request({"command": "get_task_state"})
@@ -239,7 +237,12 @@ class ScenarioTaskAPI:
             for item in visible_payload
         ]
         payload["visible_objects"] = visible_objects
-        payload["obstacles"] = [
+        native_obstacles = payload.get("obstacles")
+        if native_obstacles is None:
+            native_obstacles = []
+        if not isinstance(native_obstacles, list):
+            raise ScenarioProtocolError("障碍物列表格式无效。")
+        payload["obstacles"] = native_obstacles + [
             self._obstacle_info(item)
             for item in visible_objects
             if item.numeric_id > 0 and item.position is not None

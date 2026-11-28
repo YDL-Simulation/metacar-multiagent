@@ -1,6 +1,6 @@
 """MetaCar 多车协同扩展接口。"""
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from metacar import (
     BorderInfo,

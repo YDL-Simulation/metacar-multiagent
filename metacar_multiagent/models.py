@@ -72,6 +72,8 @@ class ScenarioUncertaintyRegion(ScenarioModel):
 class ScenarioSharedTaskObject(ScenarioModel):
     object_id: str
     object_type: str
+    parking_area_id: str | None = None
+    slot_number: int = 0
     display_name: str = ""
     state: str = ""
     information_level: str = "lv0"

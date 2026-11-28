@@ -12,7 +12,7 @@ metacar-multiagent Python API
 
 .. code-block:: console
 
-   python -m pip install ./metacar-0.4.0-py3-none-any.whl ./metacar_multiagent-0.1.0-py3-none-any.whl
+   python -m pip install ./metacar-0.4.0-py3-none-any.whl ./metacar_multiagent-0.1.1-py3-none-any.whl
 
 扩展包固定依赖 ``metacar==0.4.0``。安装时还需准备基础包所需的其他依赖，
 不能仅凭这两个文件认定可以完全离线安装。
