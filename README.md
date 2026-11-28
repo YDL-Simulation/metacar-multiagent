@@ -7,6 +7,11 @@
 本项目独立维护、独立测试和独立发布。`metacar` 是基础依赖，不是本项目的源码
 组成部分。
 
+## 在线文档
+
+[多车 SDK 中文文档](https://metacar-multiagent.readthedocs.io/zh-cn/latest/)提供安装说明、
+快速入门和 API 参考。
+
 ## 安装
 
 使用正式学生资料包提供的两个 wheel，在它们所在目录执行：
