@@ -18,8 +18,8 @@ import zipfile
 
 PACKAGE_NAME = "metacar-multiagent"
 IMPORT_NAME = "metacar_multiagent"
-VERSION = "0.1.0"
-BUILD_ID = "simcar.portfog.multiagent.1"
+VERSION = "0.1.1"
+BUILD_ID = "simcar.portfog.multiagent.2"
 CONTRACT = "R-A1B-API-01"
 
 

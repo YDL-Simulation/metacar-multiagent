@@ -125,7 +125,30 @@ class ScenarioTaskAPITests(unittest.TestCase):
 
         self.assertFalse(hasattr(task, "rules"))
         self.assertFalse(hasattr(task, "road_boundaries"))
-        self.assertIn("deliver", task.allowed_actions)
+        self.assertEqual([], task.allowed_actions)
+
+    def test_task_preserves_scene_allowed_actions(self):
+        for actions in (["deliver", "submit_key", "scan", "request_entry", "release"],
+                        ["report_observation", "deliver"], []):
+            with self.subTest(actions=actions), patch.object(
+                self.api,
+                "_request",
+                return_value={
+                    "ok": True,
+                    "task": {
+                        "scenario_id": "example",
+                        "scenario_name": "Example",
+                        "api_version": "0.1.0",
+                        "problem_type": "multi_vehicle_coordination",
+                        "instance_seed": 0,
+                        "coordinate_system": "metacar_world",
+                        "control_mode": "multi_vehicle",
+                        "observation_model": "local",
+                        "allowed_actions": actions,
+                    },
+                },
+            ):
+                self.assertEqual(actions, self.api.get_task().allowed_actions)
 
     def test_task_and_state_preserve_current_public_signal(self):
         signal = {
@@ -155,7 +178,15 @@ class ScenarioTaskAPITests(unittest.TestCase):
             "task_state": {
                 "phase": "SignalChain",
                 "instance_seed": 0,
-                "shared_task_objects": [signal],
+                "shared_task_objects": [
+                    signal,
+                    {
+                        "object_id": "Berth_A",
+                        "object_type": "berth",
+                        "parking_area_id": "Area_A",
+                        "slot_number": 2,
+                    },
+                ],
                 "verified_signal_count": 0,
                 "total_signal_count": 3,
             },
@@ -175,6 +206,10 @@ class ScenarioTaskAPITests(unittest.TestCase):
             task.shared_task_objects[0],
             state.shared_task_objects[0],
         )
+        self.assertIsNone(state.shared_task_objects[0].parking_area_id)
+        self.assertEqual(0, state.shared_task_objects[0].slot_number)
+        self.assertEqual("Area_A", state.shared_task_objects[1].parking_area_id)
+        self.assertEqual(2, state.shared_task_objects[1].slot_number)
         self.assertFalse(hasattr(task, "road_nodes"))
 
     def test_task_state_preserves_resolved_roadblock_public_state(self):
@@ -442,6 +477,41 @@ class ScenarioTaskAPITests(unittest.TestCase):
         self.assertEqual(1001, observation.obstacles[0].id)
         self.assertEqual(ObstacleType.STATIC, observation.obstacles[0].type)
         self.assertEqual(90.0, observation.obstacles[0].ori_z)
+
+    def test_native_speed_limit_obstacle_keeps_legacy_type_and_extra_info(self):
+        response = {
+            "ok": True,
+            "observation": {
+                "vehicle_id": "Car_C",
+                "position": {"x": 0.0, "y": 0.0, "z": 0.0},
+                "visible_objects": [
+                    {
+                        "object_id": "Obstacle_1",
+                        "object_type": "static_task_obstacle",
+                        "numeric_id": 1001,
+                        "position": {"x": 12.0, "y": 4.0, "z": 0.0},
+                    }
+                ],
+                "obstacles": [
+                    {
+                        "id": 42, "type": ObstacleType.SPEED_LIMIT_SIGN.value,
+                        "posX": 8.0, "posY": -4.0, "posZ": 0.0,
+                        "oriX": 0.0, "oriY": 0.0, "oriZ": 90.0,
+                        "velX": 0.0, "velY": 0.0, "velZ": 0.0,
+                        "length": 0.04, "width": 0.65, "height": 2.52,
+                        "RedundantValue": "SpeedLimit|40",
+                    }
+                ],
+            },
+        }
+        with patch.object(self.api, "_request", return_value=response):
+            observation = self.api.get_observation("Car_C")
+
+        sign, task_obstacle = observation.obstacles
+        self.assertEqual(ObstacleType.SPEED_LIMIT_SIGN, sign.type)
+        self.assertEqual("SpeedLimit|40", sign.extra_info)
+        self.assertEqual(1001, task_obstacle.id)
+        self.assertEqual(ObstacleType.STATIC, task_obstacle.type)
 
     def test_hidden_action_is_rejected_before_network(self):
         with patch.object(self.api, "_request") as request:

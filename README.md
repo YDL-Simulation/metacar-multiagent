@@ -17,13 +17,13 @@
 使用正式学生资料包提供的两个 wheel，在它们所在目录执行：
 
 ```bash
-python -m pip install ./metacar-0.4.0-py3-none-any.whl ./metacar_multiagent-0.1.0-py3-none-any.whl
+python -m pip install ./metacar-0.4.0-py3-none-any.whl ./metacar_multiagent-0.1.1-py3-none-any.whl
 ```
 
 扩展包固定依赖 `metacar==0.4.0`。基础包还需要 numpy、opencv-python、pydantic 等依赖，
 安装时应能访问依赖源或已备齐相应文件；仅这两个 wheel 不代表完整的离线安装环境。
 
-PyPI 版本发布后，也可执行 `python -m pip install metacar-multiagent==0.1.0`。
+也可通过 PyPI 安装：`python -m pip install metacar-multiagent==0.1.1`。
 发行状态和安装文件以本仓库的 Release 页面为准。
 
 ## 最小示例

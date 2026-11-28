@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 project = "metacar-multiagent"
 copyright = "2026, YDL-Simulation"
 author = "YDL-Simulation"
-release = "0.1.0"
+release = "0.1.1"
 
 extensions = ["sphinx.ext.autodoc", "sphinxcontrib.autodoc_pydantic"]
 autodoc_pydantic_model_show_json = False

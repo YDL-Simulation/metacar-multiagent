@@ -5,7 +5,7 @@
 
 .. code-block:: console
 
-   python -m pip install metacar-multiagent==0.1.0
+   python -m pip install metacar-multiagent==0.1.1
    python -m pip check
 
 公开发行前使用资料包中的两个 wheel，安装方式见首页。本扩展固定依赖

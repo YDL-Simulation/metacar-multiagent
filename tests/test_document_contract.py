@@ -89,6 +89,8 @@ class DocumentContractTests(unittest.TestCase):
             {
                 "object_id",
                 "object_type",
+                "parking_area_id",
+                "slot_number",
                 "display_name",
                 "state",
                 "information_level",
