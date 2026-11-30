@@ -1,11 +1,13 @@
-"""厂仓多车示例。启动厂仓场景后运行本文件，按 Ctrl+C 退出。"""
+"""厂仓多车示例。先运行本文件，等待提示后启动厂仓场景。"""
 
+from contextlib import ExitStack, contextmanager
 import time
 
 from metacar_multiagent import (
     GearMode,
     ObstacleType,
     ScenarioAPIError,
+    ScenarioConnectionError,
     ScenarioTaskAPI,
     VehicleControl,
 )
@@ -37,11 +39,42 @@ def report_observations(observations, task_state):
             print(f"  扫码点 {obj.object_id}：({p.x:.1f}, {p.y:.1f}, {p.z:.1f})，状态={obj.state}")
 
 
+def scene_is_listening():
+    try:
+        with ScenarioTaskAPI(timeout=1):
+            return True
+    except ScenarioConnectionError:
+        return False
+
+
+@contextmanager
+def wait_for_warehouse():
+    if scene_is_listening():
+        print("检测到已打开的场景。请关闭旧场景窗口，继续等待新局。", flush=True)
+        while scene_is_listening():
+            time.sleep(0.5)
+
+    print("等待厂仓新局。请从客户端启动厂仓场景，按 Ctrl+C 取消。", flush=True)
+    previous = None
+    while True:
+        with ExitStack() as stack:
+            try:
+                api = stack.enter_context(ScenarioTaskAPI())
+                task = api.get_task()
+            except ScenarioConnectionError:
+                previous = None
+            else:
+                if task.scenario_id in {"undergraduate-basic", "undergraduate-advanced", "vocational"}:
+                    yield api, task
+                    return
+                if task.scenario_id != previous:
+                    print(f"当前场景是 {task.scenario_id}，继续等待厂仓场景。", flush=True)
+                    previous = task.scenario_id
+        time.sleep(0.5)
+
+
 def main():
-    with ScenarioTaskAPI() as api:
-        task = api.get_task()
-        if task.scenario_id not in {"undergraduate-basic", "undergraduate-advanced", "vocational"}:
-            raise SystemExit(f"请先从客户端启动厂仓场景。当前场景：{task.scenario_id}")
+    with wait_for_warehouse() as (api, task):
         vehicle_ids = api.get_vehicle_ids()
         if not vehicle_ids:
             raise SystemExit("厂仓场景没有返回任务车辆。")
@@ -85,5 +118,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except KeyboardInterrupt:
+        print("已取消等待厂仓场景。")
     except ScenarioAPIError as error:
         raise SystemExit(f"厂仓示例运行失败：{error}") from error
