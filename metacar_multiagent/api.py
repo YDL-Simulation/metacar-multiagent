@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import socket
 from threading import Lock
+import time
 from typing import Any, Iterable, Mapping
 
 from metacar import (
@@ -65,13 +66,21 @@ class ScenarioTaskAPI:
         host: str = "127.0.0.1",
         port: int = 9100,
         timeout: float = 3.0,
+        *,
+        listen: bool = False,
+        listen_timeout: float | None = 600.0,
     ) -> None:
         self.host = host
         self.port = port
         self.timeout = timeout
+        self.listen = listen
+        self.listen_timeout = listen_timeout
         self._connection: socket.socket | None = None
         self._response_stream: Any = None
         self._request_lock = Lock()
+        self._listener: socket.socket | None = None
+        self._listener_owner: ScenarioTaskAPI | None = None
+        self._announced_task: dict[str, Any] | None = None
 
     def __enter__(self) -> "ScenarioTaskAPI":
         return self.connect()
@@ -79,24 +88,133 @@ class ScenarioTaskAPI:
     def __exit__(self, exc_type, exc_value, traceback) -> None:
         self.close()
 
+    @property
+    def peer_address(self) -> tuple[str, int] | None:
+        """Return the connected peer endpoint, if present."""
+        return None if self._connection is None else self._connection.getpeername()
+
+    @property
+    def announced_task(self) -> ScenarioTaskDefinition | None:
+        """Return the task sent by a connected Player during the listening handshake."""
+        if self._announced_task is None:
+            return None
+        return self._validate(ScenarioTaskDefinition, self._announced_task, "场景握手任务定义")
+
+    def start_listening(self) -> "ScenarioTaskAPI":
+        """Bind the configured endpoint without waiting for a Player."""
+        if not self.listen or self._listener_owner is not None:
+            raise ValueError("只有监听模式的主连接可以绑定端口")
+        if self._listener is None:
+            try:
+                self._listener = socket.create_server((self.host, self.port))
+            except OSError as error:
+                raise ScenarioConnectionError(
+                    f"无法监听 {self.host}:{self.port}：{error}"
+                ) from error
+        return self
+
+    def new_channel(self) -> "ScenarioTaskAPI":
+        """Create a separate SDK channel that accepts from the same listener."""
+        if not self.listen or self._listener_owner is not None:
+            raise ValueError("需要监听模式的主连接")
+        channel = ScenarioTaskAPI(self.host, self.port, self.timeout,
+                                  listen=True, listen_timeout=self.listen_timeout)
+        channel._listener_owner = self
+        return channel
+
     def connect(self) -> "ScenarioTaskAPI":
         if self._connection is not None:
             return self
         try:
-            self._connection = socket.create_connection(
-                (self.host, self.port), timeout=self.timeout
-            )
-            self._response_stream = self._connection.makefile(
-                "r", encoding="utf-8"
-            )
+            if self.listen:
+                self._accept_player()
+            else:
+                self._connection = socket.create_connection(
+                    (self.host, self.port), timeout=self.timeout
+                )
+                self._response_stream = self._connection.makefile(
+                    "r", encoding="utf-8"
+                )
+        except KeyboardInterrupt:
+            self.close()
+            raise
         except OSError as error:
             self.close()
+            operation = "等待 MetaCar 场景主动连接" if self.listen else "连接 MetaCar 多车任务服务"
             raise ScenarioConnectionError(
-                f"无法连接 MetaCar 多车任务服务 {self.host}:{self.port}：{error}"
+                f"无法{operation} {self.host}:{self.port}：{error}"
             ) from error
         return self
 
+    def _accept_player(self) -> None:
+        owner = self._listener_owner or self
+        if self._listener_owner is None:
+            owner.start_listening()
+        listener = owner._listener
+        if listener is None:
+            raise OSError("主连接已关闭监听")
+        deadline = (None if self.listen_timeout is None
+                    else time.monotonic() + self.listen_timeout)
+        while True:
+            remaining = 0.25 if deadline is None else deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("等待场景连接超时")
+            # Poll so Ctrl+C interrupts the wait promptly on Windows.
+            listener.settimeout(min(0.25, remaining))
+            try:
+                player, _ = listener.accept()
+            except socket.timeout:
+                continue
+            stream = None
+            accepted = False
+            try:
+                hello_deadline = time.monotonic() + 2.0
+                if deadline is not None:
+                    hello_deadline = min(hello_deadline, deadline)
+                line = self._read_greeting(player, hello_deadline)
+                if not line:
+                    continue
+                hello = json.loads(line.decode("utf-8"))
+                if (not isinstance(hello, dict) or hello.get("protocol") != "metacar-multiagent/1"
+                        or not isinstance(hello.get("task"), dict)):
+                    continue
+                player.settimeout(self.timeout)
+                stream = player.makefile("r", encoding="utf-8")
+                self._connection = player
+                self._response_stream = stream
+                self._announced_task = hello["task"]
+                accepted = True
+                return
+            except (OSError, ValueError):
+                # A port probe or an incomplete greeting is not a Player session.
+                continue
+            finally:
+                if not accepted:
+                    if stream is not None:
+                        stream.close()
+                    player.close()
+
+    @staticmethod
+    def _read_greeting(player: socket.socket, deadline: float) -> bytes:
+        line = bytearray()
+        limit = 1024 * 1024
+        while len(line) < limit:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("等待场景握手超时")
+            player.settimeout(remaining)
+            # Leave bytes after the greeting for the normal response stream.
+            available = player.recv(min(4096, limit - len(line)), socket.MSG_PEEK)
+            if not available:
+                return b""
+            newline = available.find(b"\n")
+            line.extend(player.recv(len(available) if newline < 0 else newline + 1))
+            if line.endswith(b"\n") and time.monotonic() <= deadline:
+                return bytes(line)
+        return b""
+
     def close(self) -> None:
+        self._announced_task = None
         if self._response_stream is not None:
             try:
                 self._response_stream.close()
@@ -107,6 +225,11 @@ class ScenarioTaskAPI:
                 self._connection.close()
             finally:
                 self._connection = None
+        if self._listener is not None:
+            try:
+                self._listener.close()
+            finally:
+                self._listener = None
 
     def get_scene_static_data(self) -> MultiVehicleSceneStaticData:
         response = self._request({"command": "get_scene_static_data"})

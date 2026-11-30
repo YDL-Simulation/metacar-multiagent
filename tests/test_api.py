@@ -1,7 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor
 import copy
+import json
+import socket
 import tempfile
+import time
 import unittest
 from pathlib import Path
+from queue import Queue
 from unittest.mock import patch
 
 import metacar
@@ -11,6 +16,7 @@ from metacar_multiagent import (
     MultiVehicleSceneStaticData,
     ObstacleType,
     ScenarioCommandError,
+    ScenarioConnectionError,
     ScenarioProtocolError,
     ScenarioTaskAPI,
     VehicleControl,
@@ -23,6 +29,69 @@ class ScenarioTaskAPITests(unittest.TestCase):
 
     def tearDown(self):
         self.api.close()
+
+    def test_reverse_transport_accepts_scene_and_retains_existing_wire_protocol(self):
+        ready = Queue()
+        create_server = socket.create_server
+
+        def ephemeral_listener(address, **options):
+            listener = create_server((address[0], 0), **options)
+            ready.put(listener.getsockname())
+            return listener
+
+        def serve(api):
+            with api:
+                return api.announced_task.scenario_id, api.get_vehicle_ids()
+
+        def scene_reply(address, scenario_id):
+            with socket.create_connection(address, timeout=2) as scene_socket:
+                hello = {
+                    "protocol": "metacar-multiagent/1",
+                    "task": {
+                        "scenario_id": scenario_id, "scenario_name": scenario_id,
+                        "api_version": "1", "problem_type": "test", "instance_seed": 0,
+                        "coordinate_system": "test", "control_mode": "test", "observation_model": "test",
+                    },
+                }
+                scene_socket.sendall((json.dumps(hello) + "\n").encode())
+                with scene_socket.makefile("rb") as commands:
+                    self.assertEqual(commands.readline(), b'{"command": "get_vehicles"}\n')
+                    scene_socket.sendall(b'{"ok":true,"vehicle_ids":["Car_A"]}\n')
+
+        with patch("metacar_multiagent.api.socket.create_server", side_effect=ephemeral_listener):
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                api = ScenarioTaskAPI(listen=True, listen_timeout=2)
+                for scenario_id in ("PORT-FOG-01", "vocational"):
+                    pending = executor.submit(serve, api)
+                    address = ready.get(timeout=2)
+                    # A TCP-only probe must not consume the Player session.
+                    with socket.create_connection(address, timeout=2):
+                        pass
+                    scene_reply(address, scenario_id)
+                    self.assertEqual(pending.result(timeout=2), (scenario_id, ["Car_A"]))
+
+    def test_reverse_transport_startup_timeout(self):
+        with self.assertRaisesRegex(ScenarioConnectionError, "等待场景连接超时"):
+            with ScenarioTaskAPI(port=0, listen=True, listen_timeout=0.01):
+                self.fail("No scene client connected")
+
+    def test_partial_greeting_cannot_extend_the_listen_deadline(self):
+        api = ScenarioTaskAPI(port=0, listen=True, listen_timeout=0.25)
+        api.start_listening()
+        try:
+            with socket.create_connection(api._listener.getsockname(), timeout=2) as peer:
+                peer.sendall(b"{")
+                with ThreadPoolExecutor(max_workers=1) as executor:
+                    pending = executor.submit(api.connect)
+                    until = time.monotonic() + 0.6
+                    while time.monotonic() < until and not pending.done():
+                        peer.sendall(b" ")
+                        time.sleep(0.025)
+                    self.assertTrue(pending.done(), "Incomplete data extended the handshake")
+                    with self.assertRaisesRegex(ScenarioConnectionError, "等待场景连接超时"):
+                        pending.result()
+        finally:
+            api.close()
 
     def test_static_data_uses_extension_model_and_base_road_types(self):
         with tempfile.TemporaryDirectory() as directory:

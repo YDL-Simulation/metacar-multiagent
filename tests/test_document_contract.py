@@ -8,6 +8,8 @@ class DocumentContractTests(unittest.TestCase):
     def test_scenario_task_api_has_exact_documented_methods(self):
         expected = {
             "connect",
+            "start_listening",
+            "new_channel",
             "close",
             "get_scene_static_data",
             "get_task",

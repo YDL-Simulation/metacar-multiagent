@@ -1,5 +1,6 @@
 """厂仓多车示例。先运行本文件，等待提示后启动厂仓场景。"""
 
+import argparse
 from contextlib import ExitStack, contextmanager
 import time
 
@@ -48,7 +49,20 @@ def scene_is_listening():
 
 
 @contextmanager
-def wait_for_warehouse():
+def wait_for_warehouse(listen):
+    if listen:
+        if not hasattr(ScenarioTaskAPI, "start_listening"):
+            raise SystemExit("当前 SDK 只支持旧场景；--listen 需要支持主动连接的候选 SDK。")
+        api = ScenarioTaskAPI(listen=True, timeout=10)
+        api.start_listening()
+        print("等待厂仓场景主动连接。请从客户端启动支持主动连接的场景。", flush=True)
+        with api:
+            task = api.announced_task
+            if task.scenario_id not in {"undergraduate-basic", "undergraduate-advanced", "vocational"}:
+                raise SystemExit(f"请启动厂仓场景。当前场景：{task.scenario_id}")
+            yield api, task
+        return
+
     if scene_is_listening():
         print("检测到已打开的场景。请关闭旧场景窗口，继续等待新局。", flush=True)
         while scene_is_listening():
@@ -74,7 +88,10 @@ def wait_for_warehouse():
 
 
 def main():
-    with wait_for_warehouse() as (api, task):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--listen", action="store_true", help="监听，由新版场景主动连接")
+    args = parser.parse_args()
+    with wait_for_warehouse(args.listen) as (api, task):
         vehicle_ids = api.get_vehicle_ids()
         if not vehicle_ids:
             raise SystemExit("厂仓场景没有返回任务车辆。")

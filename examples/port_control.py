@@ -4,6 +4,7 @@
 默认策略让所有车辆停车，不自动完成运输任务。
 """
 
+import argparse
 import time
 
 from metacar_multiagent import (
@@ -27,8 +28,25 @@ def compute_controls(scene, task, states, observations, task_state):
     }
 
 
+def require_port(task):
+    if task.scenario_id != "PORT-FOG-01":
+        raise SystemExit(f"请启动港口场景。当前场景：{task.scenario_id}")
+    return task
+
+
 def main():
-    with ScenarioTaskAPI() as api:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--listen", action="store_true", help="监听，由新版场景主动连接")
+    args = parser.parse_args()
+    api = ScenarioTaskAPI()
+    if args.listen:
+        if not hasattr(api, "start_listening"):
+            raise SystemExit("当前 SDK 只支持旧场景；--listen 需要支持主动连接的候选 SDK。")
+        api = ScenarioTaskAPI(listen=True, timeout=10)
+        api.start_listening()
+        print("等待港口场景主动连接。请从客户端启动支持主动连接的场景。", flush=True)
+    with api:
+        task = require_port(api.announced_task if args.listen else api.get_task())
         vehicle_ids = api.get_vehicle_ids()
         if not vehicle_ids:
             print("场景没有任务车辆，请先启动港口场景。")
@@ -37,7 +55,6 @@ def main():
         try:
             api.stop_vehicles(vehicle_ids)
             scene = api.get_scene_static_data()
-            task = api.get_task()
             print(f"场景：{task.scenario_name}，道路：{len(scene.roads)}")
             for vehicle in task.vehicles:
                 print(f"车辆：{vehicle.vehicle_id}，角色：{vehicle.role}")
@@ -86,10 +103,17 @@ def main():
             print("退出港口示例。")
         finally:
             try:
+                if not args.listen:
+                    require_port(api.get_task())
                 api.stop_vehicles(vehicle_ids)
             except ScenarioAPIError as error:
                 print(f"退出停车失败：{error}，请在客户端确认车辆状态。")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("已取消等待港口场景。")
+    except ScenarioAPIError as error:
+        raise SystemExit(f"港口示例运行失败：{error}") from error

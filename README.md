@@ -14,16 +14,16 @@
 
 ## 安装
 
-使用正式学生资料包提供的两个 wheel，在它们所在目录执行：
+如已下载下面两个 wheel，在它们所在目录执行：
 
 ```bash
-python -m pip install ./metacar-0.4.0-py3-none-any.whl ./metacar_multiagent-0.1.1-py3-none-any.whl
+python -m pip install ./metacar-0.4.0-py3-none-any.whl ./metacar_multiagent-0.1.2-py3-none-any.whl
 ```
 
 扩展包固定依赖 `metacar==0.4.0`。基础包还需要 numpy、opencv-python、pydantic 等依赖，
 安装时应能访问依赖源或已备齐相应文件；仅这两个 wheel 不代表完整的离线安装环境。
 
-也可通过 PyPI 安装：`python -m pip install metacar-multiagent==0.1.1`。
+也可通过 PyPI 安装：`python -m pip install metacar-multiagent==0.1.2`。
 发行状态和安装文件以本仓库的 Release 页面为准。
 
 ## 最小示例
@@ -72,6 +72,20 @@ with ScenarioTaskAPI() as api:
 
 默认让车辆停车。可在 `compute_controls()` 中填写驾驶策略，并按场景规则实现任务交互，
 以推进任务并解锁后续字段。等待连接期间可按 Ctrl+C 取消，连接后按 Ctrl+C 退出并尝试停车。
+
+## 场景主动连接算法
+
+使用支持主动连接的场景和 SDK 0.1.2 时，先关闭旧场景窗口，再运行带 `--listen` 的
+对应示例，然后在客户端启动新场景。Python 监听本机 `127.0.0.1:9100`，场景就绪后主动连接。
+
+- 港口：`python examples/port_control.py --listen`
+- 厂仓：`python examples/factory_warehouse_control.py --listen`
+
+自编算法可使用 `ScenarioTaskAPI(listen=True)`，现有任务和车辆控制调用保持一致。
+`listen_timeout` 默认等待 600 秒，只影响启动等待时间。监听端在握手后可用 `announced_task` 读取场景自报的任务定义，无需提供场景或运行编号。
+需要区分监听就绪和接入完成时，可先调用 `start_listening()`，然后调用 `connect()`。
+港口需要隔离驾驶与只读观测时，可通过主连接的 `new_channel()` 共用同一个监听端口。
+旧场景包也使用 SDK 0.1.2，按各自原有的启动步骤运行示例，省略 `--listen`。
 
 ## 开发
 

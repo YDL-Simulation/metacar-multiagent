@@ -378,7 +378,7 @@ class PackageContractTests(unittest.TestCase):
                 self.assertFalse(hasattr(multiagent.ScenarioTaskAPI, name))
 
     def test_public_version_and_contract(self):
-        self.assertEqual("0.1.1", multiagent.__version__)
+        self.assertEqual("0.1.2", multiagent.__version__)
         self.assertEqual("R-A1B-API-01", multiagent.SDK_CONTRACT)
 
 
