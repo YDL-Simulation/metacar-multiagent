@@ -58,7 +58,7 @@ def wait_for_warehouse(listen):
         print("等待厂仓场景主动连接。请从客户端启动支持主动连接的场景。", flush=True)
         with api:
             task = api.announced_task
-            if task.scenario_id not in {"undergraduate-basic", "undergraduate-advanced", "vocational"}:
+            if task.scenario_id not in {"v1", "v2", "v3"}:
                 raise SystemExit(f"请启动厂仓场景。当前场景：{task.scenario_id}")
             yield api, task
         return
@@ -78,7 +78,7 @@ def wait_for_warehouse(listen):
             except ScenarioConnectionError:
                 previous = None
             else:
-                if task.scenario_id in {"undergraduate-basic", "undergraduate-advanced", "vocational"}:
+                if task.scenario_id in {"v1", "v2", "v3"}:
                     yield api, task
                     return
                 if task.scenario_id != previous:

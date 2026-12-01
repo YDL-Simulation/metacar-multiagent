@@ -61,7 +61,7 @@ class ScenarioTaskAPITests(unittest.TestCase):
         with patch("metacar_multiagent.api.socket.create_server", side_effect=ephemeral_listener):
             with ThreadPoolExecutor(max_workers=1) as executor:
                 api = ScenarioTaskAPI(listen=True, listen_timeout=2)
-                for scenario_id in ("PORT-FOG-01", "vocational"):
+                for scenario_id in ("PORT-FOG-01", "v1"):
                     pending = executor.submit(serve, api)
                     address = ready.get(timeout=2)
                     # A TCP-only probe must not consume the Player session.
