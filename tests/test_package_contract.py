@@ -286,7 +286,7 @@ class PackageContractTests(unittest.TestCase):
             metacar.SceneStaticData,
         )
         self.assertEqual(
-            {"coordinate_system", "roads", "vehicles", "static_objects"},
+            {"coordinate_system", "roads", "vehicles", "static_objects", "traffic_signal_approaches"},
             set(multiagent.MultiVehicleSceneStaticData.model_fields),
         )
         self.assertEqual(

@@ -1,6 +1,6 @@
 """多车任务场景的公开数据模型。"""
 
-from typing import Any
+from typing import Any, Literal
 
 from metacar import (
     ObstacleInfo,
@@ -43,6 +43,24 @@ class StaticObjectInfo(ScenarioModel):
     height_m: float
 
 
+class ScenarioTrafficSignalApproach(ScenarioModel):
+    """灯控进口。road_id 对应静态道路列表中的 RoadInfo.id。"""
+
+    road_id: str
+    approach_id: str
+    signal_group: Literal["NS", "EW"]
+
+
+class ScenarioTrafficSignalState(ScenarioModel):
+    """全图灯控进口中一处的实时灯态和仿真时间（秒）。"""
+
+    road_id: str
+    signal_group: Literal["NS", "EW"]
+    color: Literal["red", "yellow", "green"]
+    cycle_elapsed_seconds: float
+    seconds_until_change: float
+
+
 class MultiVehicleSceneStaticData(ScenarioModel):
     """多车任务场景的静态信息。"""
 
@@ -50,6 +68,7 @@ class MultiVehicleSceneStaticData(ScenarioModel):
     roads: list[RoadInfo]
     vehicles: list[ScenarioVehicleInfo]
     static_objects: list[StaticObjectInfo]
+    traffic_signal_approaches: list[ScenarioTrafficSignalApproach] = Field(default_factory=list)
 
 
 class ScenarioTaskObjective(ScenarioModel):
@@ -163,6 +182,7 @@ class ScenarioObservation(ScenarioModel):
     total_destination_count: int = 0
     roadblock_active: bool = False
     intersection_owner: str = ""
+    traffic_signals: list[ScenarioTrafficSignalState] = Field(default_factory=list)
 
 
 class ScenarioInteractionResult(ScenarioModel):

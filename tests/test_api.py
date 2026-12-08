@@ -139,7 +139,28 @@ class ScenarioTaskAPITests(unittest.TestCase):
         self.assertEqual([], static_data.roads)
         self.assertEqual("Car_A", static_data.vehicles[0].vehicle_id)
         self.assertEqual("warehouse", static_data.static_objects[0].category)
+        self.assertEqual([], static_data.traffic_signal_approaches)
         self.assertFalse(hasattr(static_data, "route"))
+
+    def test_warehouse_traffic_signals_add_static_and_live_data(self):
+        approach = {"road_id": "42", "approach_id": "junction/W-in", "signal_group": "EW"}
+        lamp = {"road_id": "42", "signal_group": "EW", "color": "yellow",
+                "cycle_elapsed_seconds": 49.0, "seconds_until_change": 2.0}
+        static_response = {"scene_static_data": {
+            "coordinate_system": "metacar_world", "roads": [], "vehicles": [],
+            "static_objects": [], "traffic_signal_approaches": [approach],
+        }}
+        observation = {"vehicle_id": "Car_A", "position": {"x": 0, "y": 0, "z": 0}}
+        responses = [static_response, {"observation": {**observation, "traffic_signals": [lamp]}},
+                     {"observation": observation}]
+        with patch.object(self.api, "_request", side_effect=responses):
+            static = self.api.get_scene_static_data()
+            live = self.api.get_observation("Car_A")
+            legacy = self.api.get_observation("Car_A")
+
+        self.assertEqual(approach, static.traffic_signal_approaches[0].model_dump())
+        self.assertEqual(lamp, live.traffic_signals[0].model_dump())
+        self.assertEqual([], legacy.traffic_signals)
 
     def test_static_data_rejects_missing_required_fields(self):
         complete = {

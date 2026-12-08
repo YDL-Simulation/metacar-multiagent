@@ -254,6 +254,7 @@ class ScenarioTaskAPI:
                     "static_objects",
                     "静态数据固定布景列表",
                 ),
+                "traffic_signal_approaches": static_payload.get("traffic_signal_approaches", []),
             },
             "静态场景数据",
         )
