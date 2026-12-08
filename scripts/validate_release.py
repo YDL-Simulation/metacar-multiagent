@@ -18,7 +18,7 @@ import zipfile
 
 PACKAGE_NAME = "metacar-multiagent"
 IMPORT_NAME = "metacar_multiagent"
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 BUILD_ID = "simcar.portfog.multiagent.2"
 CONTRACT = "R-A1B-API-01"
 
@@ -83,6 +83,11 @@ print(json.dumps({
     "multi_vehicle_static_model_fields": sorted(
         extension.MultiVehicleSceneStaticData.model_fields
     ) if hasattr(extension, "MultiVehicleSceneStaticData") else [],
+    "traffic_signals_in_observation": "traffic_signals" in extension.ScenarioObservation.model_fields,
+    "traffic_signal_models": {
+        name: sorted(getattr(getattr(extension, name, None), "model_fields", {}))
+        for name in ("ScenarioTrafficSignalApproach", "ScenarioTrafficSignalState")
+    },
     "shared_type_identity": {
         name: getattr(extension, name) is getattr(metacar, name)
         for name in shared
@@ -128,7 +133,14 @@ print(json.dumps({
         and payload.get("old_static_model_name_absent")
         and payload.get("multi_vehicle_static_model_present")
         and payload.get("multi_vehicle_static_model_fields")
-        == ["coordinate_system", "roads", "static_objects", "vehicles"]
+        == ["coordinate_system", "roads", "static_objects", "traffic_signal_approaches", "vehicles"]
+        and payload.get("traffic_signals_in_observation")
+        and payload.get("traffic_signal_models") == {
+            "ScenarioTrafficSignalApproach": ["approach_id", "road_id", "signal_group"],
+            "ScenarioTrafficSignalState": [
+                "color", "cycle_elapsed_seconds", "road_id", "seconds_until_change", "signal_group",
+            ],
+        }
         and shared_identity
         and all(shared_identity.values())
     )

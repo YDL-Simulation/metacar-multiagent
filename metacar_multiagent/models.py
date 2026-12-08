@@ -44,20 +44,28 @@ class StaticObjectInfo(ScenarioModel):
 
 
 class ScenarioTrafficSignalApproach(ScenarioModel):
-    """灯控进口。road_id 对应静态道路列表中的 RoadInfo.id。"""
+    """厂仓静态灯控进口。"""
 
+    #: 对应静态道路列表中的 RoadInfo.id，可与实时灯态关联。
     road_id: str
+    #: 场景内的灯控进口标识。
     approach_id: str
+    #: NS 为南北灯组，EW 为东西灯组。
     signal_group: Literal["NS", "EW"]
 
 
 class ScenarioTrafficSignalState(ScenarioModel):
-    """全图灯控进口中一处的实时灯态和仿真时间（秒）。"""
+    """厂仓全图灯态中的一条道路记录。"""
 
+    #: 对应静态道路列表和灯控进口中的 road_id。
     road_id: str
+    #: NS 为南北灯组，EW 为东西灯组。
     signal_group: Literal["NS", "EW"]
+    #: 当前灯色，取 red、yellow 或 green。
     color: Literal["red", "yellow", "green"]
+    #: 当前信号周期已过的仿真秒数。
     cycle_elapsed_seconds: float
+    #: 当前灯色距离下一次变化的仿真秒数。
     seconds_until_change: float
 
 
@@ -67,7 +75,9 @@ class MultiVehicleSceneStaticData(ScenarioModel):
     coordinate_system: str
     roads: list[RoadInfo]
     vehicles: list[ScenarioVehicleInfo]
+    #: 固定布景。厂仓停放车辆通过车辆观测获取。
     static_objects: list[StaticObjectInfo]
+    #: 厂仓灯控进口列表。旧场景省略该字段时默认空列表。
     traffic_signal_approaches: list[ScenarioTrafficSignalApproach] = Field(default_factory=list)
 
 
@@ -169,6 +179,8 @@ class ScenarioVehicleState(ScenarioModel):
 
 
 class ScenarioObservation(ScenarioModel):
+    """指定车辆的观测。厂仓灯态覆盖全图，其余感知对象按车辆中心 30 m 半径返回，忽略遮挡。"""
+
     vehicle_id: str
     role: str = ""
     phase: str = ""
@@ -182,6 +194,7 @@ class ScenarioObservation(ScenarioModel):
     total_destination_count: int = 0
     roadblock_active: bool = False
     intersection_owner: str = ""
+    #: 厂仓全图交通灯状态。旧场景省略该字段时默认空列表。
     traffic_signals: list[ScenarioTrafficSignalState] = Field(default_factory=list)
 
 

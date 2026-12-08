@@ -232,6 +232,12 @@ class ScenarioTaskAPI:
                 self._listener = None
 
     def get_scene_static_data(self) -> MultiVehicleSceneStaticData:
+        """读取道路、任务车辆、固定布景及厂仓灯控进口。
+
+        厂仓的 traffic_signal_approaches 列出灯控进口，可用 road_id 关联 roads。
+        停放车辆不在 static_objects 中，请从 get_observation() 的 visible_objects 读取。
+        旧场景省略灯控进口时，SDK 返回空列表。
+        """
         response = self._request({"command": "get_scene_static_data"})
         static_payload = self._mapping(response, "scene_static_data")
         roads = self._load_roads(response, static_payload)
@@ -344,6 +350,12 @@ class ScenarioTaskAPI:
         return self.set_vehicle_controls(controls)
 
     def get_observation(self, vehicle_id: str) -> ScenarioObservation:
+        """读取指定车辆的观测及共享任务状态。
+
+        厂仓的 traffic_signals 返回全图交通灯状态。其他感知对象按车辆中心
+        30 m 平面半径返回，忽略遮挡及车头方向。停放车辆通过 visible_objects
+        读取，static_objects 不包含停放车辆。旧场景省略灯态时，SDK 返回空列表。
+        """
         self._require_id(vehicle_id, "vehicle_id")
         response = self._request(
             {"command": "get_observation", "vehicle_id": vehicle_id}

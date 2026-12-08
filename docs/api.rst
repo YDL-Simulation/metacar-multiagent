@@ -8,6 +8,31 @@
    :members:
    :undoc-members:
 
+厂仓观测范围
+^^^^^^^^^^^^
+
+厂仓 ``get_observation(vehicle_id)`` 的 ``traffic_signals`` 返回全图交通灯状态，
+无距离、方向或遮挡限制。其他感知对象（车辆、障碍物和限速牌）按观测车辆中心
+的 30 m 平面半径返回，包含 30 m 边界，忽略车头方向和遮挡。共享任务对象
+``shared_task_objects`` 仍按场景的任务进度公开。
+
+停放车辆是静态布景清单的例外。厂仓 ``get_scene_static_data().static_objects``
+不包含停放车辆。停放车辆位于观测半径内时，从 ``get_observation(vehicle_id).visible_objects``
+读取停放车辆。
+
+关联灯态与地图道路
+^^^^^^^^^^^^^^^^^^
+
+``get_scene_static_data().traffic_signal_approaches`` 返回静态灯控进口。
+其中的 ``road_id`` 与 ``roads`` 中的 ``RoadInfo.id`` 一致，也对应实时灯态的
+``road_id``。场景内的进口标识为 ``approach_id`` 。南北灯组的 ``signal_group`` 为
+``NS`` ，东西灯组为 ``EW`` 。
+
+``get_observation(vehicle_id).traffic_signals`` 的每条记录包含道路和灯组标识、
+当前灯色 ``color`` （取 ``red`` 、 ``yellow`` 或 ``green`` ）、当前周期已过去的
+``cycle_elapsed_seconds``，以及距下次变色的 ``seconds_until_change``。
+两个时间字段均为仿真秒。旧场景省略这两个列表字段时，SDK 分别返回空列表。
+
 路口交互说明
 ^^^^^^^^^^^^
 
@@ -22,6 +47,10 @@
 --------
 
 .. autopydantic_model:: metacar_multiagent.MultiVehicleSceneStaticData
+
+.. autopydantic_model:: metacar_multiagent.ScenarioTrafficSignalApproach
+
+.. autopydantic_model:: metacar_multiagent.ScenarioTrafficSignalState
 
 .. autopydantic_model:: metacar_multiagent.ScenarioVehicleInfo
 

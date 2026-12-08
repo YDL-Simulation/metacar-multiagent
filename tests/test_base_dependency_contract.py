@@ -39,7 +39,7 @@ class BaseDependencyContractTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text("utf-8")
         dependencies = ast.literal_eval(re.search(r"(?m)^dependencies = (\[[\s\S]*?\])", source)[1])
         self.assertTrue(has_exact_base_dependency(dependencies))
-        self.assertIn('version = "0.1.2"', source)
+        self.assertIn('version = "0.1.3"', source)
         self.assertIn('requires-python = ">=3.10"', source)
         self.assertEqual(dependencies, ["metacar==0.4.0", "pydantic>=2.0.0"])
 
@@ -66,8 +66,8 @@ class BaseDependencyContractTests(unittest.TestCase):
             wheel = Path(temporary) / "synthetic.whl"
             with zipfile.ZipFile(wheel, "w") as archive:
                 archive.writestr("metacar_multiagent/__init__.py", "")
-                archive.writestr("metacar_multiagent-0.1.2.dist-info/METADATA",
-                                 "Metadata-Version: 2.1\nName: metacar-multiagent\nVersion: 0.1.2\n"
+                archive.writestr("metacar_multiagent-0.1.3.dist-info/METADATA",
+                                 "Metadata-Version: 2.1\nName: metacar-multiagent\nVersion: 0.1.3\n"
                                  + "".join(f"Requires-Dist: {r}\n" for r in requirements))
                 if forbidden:
                     archive.writestr("metacar/__init__.py", "")
