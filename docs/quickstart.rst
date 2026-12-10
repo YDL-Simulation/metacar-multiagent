@@ -7,7 +7,7 @@
 
 .. code-block:: console
 
-   python -m pip install metacar-multiagent==0.1.3
+   python -m pip install metacar-multiagent==0.1.4
    python -m pip check
 
 .. _scene-connects-to-algorithm:
@@ -41,7 +41,7 @@
 
 厂仓示例读取 ``get_task().scenario_id`` 区分三个版型：``v1``（专科）、
 ``v2``（本科基础）、``v3``（本科进阶）。
-旧场景包继续按各自原有的启动顺序使用 SDK 0.1.3，运行配套示例时省略 ``--listen``。
+旧场景包继续按各自原有的启动顺序使用 SDK 0.1.4，运行配套示例时省略 ``--listen``。
 
 最小示例
 --------
