@@ -83,6 +83,7 @@ print(json.dumps({
     "multi_vehicle_static_model_fields": sorted(
         extension.MultiVehicleSceneStaticData.model_fields
     ) if hasattr(extension, "MultiVehicleSceneStaticData") else [],
+    "junction_arm_fields": sorted(extension.ScenarioJunctionArm.model_fields),
     "traffic_signals_in_observation": "traffic_signals" in extension.ScenarioObservation.model_fields,
     "traffic_signal_models": {
         name: sorted(getattr(getattr(extension, name, None), "model_fields", {}))
@@ -133,7 +134,11 @@ print(json.dumps({
         and payload.get("old_static_model_name_absent")
         and payload.get("multi_vehicle_static_model_present")
         and payload.get("multi_vehicle_static_model_fields")
-        == ["coordinate_system", "roads", "static_objects", "traffic_signal_approaches", "vehicles"]
+        == ["coordinate_system", "junction_arms", "roads", "static_objects", "traffic_signal_approaches", "vehicles"]
+        and payload.get("junction_arm_fields") == [
+            "arm", "exit_lane_id", "exit_road_id", "inbound_lane_id",
+            "inbound_road_id", "opposite_arm", "stop_line",
+        ]
         and payload.get("traffic_signals_in_observation")
         and payload.get("traffic_signal_models") == {
             "ScenarioTrafficSignalApproach": ["approach_id", "road_id", "signal_group"],
