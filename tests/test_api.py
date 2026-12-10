@@ -140,7 +140,22 @@ class ScenarioTaskAPITests(unittest.TestCase):
         self.assertEqual("Car_A", static_data.vehicles[0].vehicle_id)
         self.assertEqual("warehouse", static_data.static_objects[0].category)
         self.assertEqual([], static_data.traffic_signal_approaches)
+        self.assertEqual([], static_data.junction_arms)
         self.assertFalse(hasattr(static_data, "route"))
+
+    def test_static_data_keeps_junction_lane_and_stop_line_mapping(self):
+        arm = {
+            "arm": "N", "inbound_road_id": "86", "inbound_lane_id": "96",
+            "stop_line": [{"x": -60.08, "y": -129.33, "z": 0}, {"x": -60.08, "y": -125.58, "z": 0}],
+            "opposite_arm": "S", "exit_road_id": "89", "exit_lane_id": "99",
+        }
+        response = {"scene_static_data": {
+            "coordinate_system": "metacar_world", "roads": [], "vehicles": [],
+            "static_objects": [], "junction_arms": [arm],
+        }}
+        with patch.object(self.api, "_request", return_value=response):
+            result, = self.api.get_scene_static_data().junction_arms
+        self.assertEqual(arm, result.model_dump(mode="json"))
 
     def test_warehouse_traffic_signals_add_static_and_live_data(self):
         approach = {"road_id": "42", "approach_id": "junction/W-in", "signal_group": "EW"}

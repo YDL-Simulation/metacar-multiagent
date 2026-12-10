@@ -35,7 +35,7 @@ class DocumentContractTests(unittest.TestCase):
 
     def test_multi_vehicle_scene_static_data_fields(self):
         self.assertEqual(
-            {"coordinate_system", "roads", "vehicles", "static_objects", "traffic_signal_approaches"},
+            {"coordinate_system", "roads", "vehicles", "static_objects", "traffic_signal_approaches", "junction_arms"},
             set(api.MultiVehicleSceneStaticData.model_fields),
         )
         self.assertFalse(hasattr(api, "SceneStaticData"))

@@ -16,6 +16,11 @@
 的 30 m 平面半径返回，包含 30 m 边界，忽略车头方向和遮挡。共享任务对象
 ``shared_task_objects`` 仍按场景的任务进度公开。
 
+任务信号 A、B、C 的铭牌 Key 按顺序开放。任一任务车的中心到当前待确认信号点的
+平面距离不超过 3 m（含边界）时，该车的 ``get_observation(vehicle_id).visible_objects``
+中对应信号的 ``state`` 为 ``key_visible``，``hint`` 给出现场铭牌 Key。
+在此范围内用该信号的 ``object_id`` 和正确 Key 提交 ``submit_key`` 才能完成首次确认。
+
 停放车辆是静态布景清单的例外。厂仓 ``get_scene_static_data().static_objects``
 不包含停放车辆。停放车辆位于观测半径内时，从 ``get_observation(vehicle_id).visible_objects``
 读取停放车辆。
@@ -36,6 +41,9 @@
 路口交互说明
 ^^^^^^^^^^^^
 
+厂仓四个入向口均可在扫码后停车在线前申请，不得从出口道进入。
+从 ``get_scene_static_data().junction_arms`` 读取各口的入向车道、停止线两端点和应驶出的对侧车道。
+
 任务进行中，同一车辆重复申请或释放不会重复完成通行；重复释放仅确认本车已有结果，路口当前是否空闲应以最新任务状态中的占用车辆为准。
 
 泊位交付说明
@@ -47,6 +55,8 @@
 --------
 
 .. autopydantic_model:: metacar_multiagent.MultiVehicleSceneStaticData
+
+.. autopydantic_model:: metacar_multiagent.ScenarioJunctionArm
 
 .. autopydantic_model:: metacar_multiagent.ScenarioTrafficSignalApproach
 

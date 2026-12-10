@@ -54,6 +54,18 @@ class ScenarioTrafficSignalApproach(ScenarioModel):
     signal_group: Literal["NS", "EW"]
 
 
+class ScenarioJunctionArm(ScenarioModel):
+    """厂仓环岛入向车道、停止线和通行完成所需的对侧出口。"""
+
+    arm: Literal["N", "S", "E", "W"]
+    inbound_road_id: str
+    inbound_lane_id: str
+    stop_line: tuple[Vector3, Vector3]
+    opposite_arm: Literal["N", "S", "E", "W"]
+    exit_road_id: str
+    exit_lane_id: str
+
+
 class ScenarioTrafficSignalState(ScenarioModel):
     """厂仓全图灯态中的一条道路记录。"""
 
@@ -77,6 +89,7 @@ class MultiVehicleSceneStaticData(ScenarioModel):
     vehicles: list[ScenarioVehicleInfo]
     #: 固定布景。厂仓停放车辆通过车辆观测获取。
     static_objects: list[StaticObjectInfo]
+    junction_arms: list[ScenarioJunctionArm] = Field(default_factory=list)
     #: 厂仓灯控进口列表。旧场景省略该字段时默认空列表。
     traffic_signal_approaches: list[ScenarioTrafficSignalApproach] = Field(default_factory=list)
 
