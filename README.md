@@ -29,7 +29,8 @@ python -m pip install ./metacar-0.4.0-py3-none-any.whl ./metacar_multiagent-0.1.
 ## 最小示例
 
 源码仓库和源码发行包提供 `examples/minimal_control.py`；wheel 不会将示例安装到当前目录。
-通过客户端启动场景后，在下载的源码目录执行 `python examples/minimal_control.py`。
+该示例适用于场景端监听、Python 主动连接的模式。先在客户端启动场景，等加载完成后，在下载的源码目录执行 `python examples/minimal_control.py`。
+支持主动连接的场景按[场景主动连接算法](#场景主动连接算法)运行带 `--listen` 的对应脚本。
 港口开发站试用使用开发版客户端。示例仅检查连接和停车，不完成运输任务。
 
 ```python
@@ -67,7 +68,7 @@ with ScenarioTaskAPI() as api:
 2. 看到「等待厂仓新局」后，在客户端选择厂仓场景的等级 v1、v2 或 v3，然后启动场景。
    如果脚本提示检测到旧场景，关闭旧窗口，等待脚本提示再启动新局。
 
-厂仓任务的 `get_task().scenario_id` 为 `v1`、`v2` 或 `v3`。
+厂仓任务的 `scenario_id` 为 `v1`、`v2` 或 `v3`。监听模式读取 `announced_task.scenario_id`，旧模式读取 `get_task().scenario_id`。
 
 示例展示场景声明的动作清单、各车观测到的限速牌、解锁后由任务发布的停车坪 ID、
 车位编号和扫码点。厂仓的交通信号灯全图返回。其他感知对象按观测车辆中心的

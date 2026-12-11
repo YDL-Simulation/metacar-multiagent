@@ -41,10 +41,9 @@
 路口交互说明
 ^^^^^^^^^^^^
 
-厂仓四个入向口均可在扫码后停车在线前申请，不得从出口道进入。
-从 ``get_scene_static_data().junction_arms`` 读取各口的入向车道、停止线两端点和应驶出的对侧车道。
+封闭道路扫描完成后，运输车可在四个入向口之一在线前停稳，再通过 ``request_entry`` 申请通行。信号车可确认信号和扫描路障，路口通行申请限运输车。从 ``get_scene_static_data().junction_arms`` 读取各入口车道、停止线两端点和对应的对侧出口车道。车辆经对应入口驶入，从对侧出口驶出。
 
-任务进行中，同一车辆重复申请或释放不会重复完成通行；重复释放仅确认本车已有结果，路口当前是否空闲应以最新任务状态中的占用车辆为准。
+任务进行中，同一车辆重复申请或释放不会重复完成通行。重复释放仅确认本车已有结果。路口是否空闲以最新 ``get_task_state().intersection_owner`` 为准。
 
 泊位交付说明
 ^^^^^^^^^^^^
@@ -55,6 +54,8 @@
 --------
 
 .. autopydantic_model:: metacar_multiagent.MultiVehicleSceneStaticData
+
+旧场景省略 ``junction_arms`` 时，默认返回空列表 ``[]``。
 
 .. autopydantic_model:: metacar_multiagent.ScenarioJunctionArm
 
